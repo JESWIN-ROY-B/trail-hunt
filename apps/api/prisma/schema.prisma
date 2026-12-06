@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventPhase {
+  LOBBY
+  STAGE_1
+  BREAK_1
+  STAGE_2
+  BREAK_2
+  STAGE_3
+  ENDED
+}
+
+enum LocationStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum StartMode {
+  MANUAL
+  AUTO
+}
+
+model Event {
+  id                String      @id @default("default")
+  name              String      @default("Trail Hunt")
+  currentPhase      EventPhase  @default(LOBBY)
+  activeStage       Int?
+  stageLaunchTime   DateTime?   @db.Timestamptz(3)
+  bufferEndTime     DateTime?   @db.Timestamptz(3)
+  globalCutoffTime  DateTime?   @db.Timestamptz(3)
+  stageDurationSec  Int         @default(1800)
+  bufferDurationSec Int         @default(120)
+  breakMessage      String      @default("Take a breather, refill your water, and get ready for the next trail.")
+  version           Int         @default(1)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+  teams             Team[]
+  locations         Location[]
+  puzzles           Puzzle[]
+  teamStages        TeamStage[]
+  adminSessions     AdminSession[]
+  outboxEvents      OutboxEvent[]
+  config            EventConfig?
+  admins            Admin[]
+  @@map("events")
+}
+
+model EventConfig {
+  eventId           String   @id @default("default")
+  registrationOpen  Boolean  @default(false)
+  singleDeviceLock  Boolean  @default(true)
+  minimumTransitSec Int      @default(20)
+  version           Int      @default(1)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  event             Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  @@map("event_configs")
+}
+
+model Team {
+  teamCode          String      @id @db.VarChar(24)
+  eventId           String      @default("default")
+  teamName          String      @db.VarChar(80)
+  members           String[]    @default([])
+  checkedIn         Boolean     @default(false)
+  activeSessionHash String?     @db.VarChar(128)
+  totalScore        Decimal     @default(0) @db.Decimal(8, 2)
+  totalElapsedSec   Int         @default(0)
+  version           Int         @default(1)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+  event             Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  stages            TeamStage[]
+  @@index([eventId, checkedIn, teamCode])
+  @@map("teams")
+}
+
+model Location {
+  locationId        String         @id @db.VarChar(80)
+  eventId           String         @default("default")
+  stage             Int
+  name              String         @db.VarChar(120)
+  displayCode       String         @db.Char(6)
+  directions        String         @db.Text
+  sketchUrl         String         @db.Text
+  minTransitSeconds Int            @default(60)
+  status            LocationStatus @default(ACTIVE)
+  isBackup          Boolean        @default(false)
+  version           Int            @default(1)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+  disabledAt        DateTime?      @db.Timestamptz(3)
+  event             Event          @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  puzzles           Puzzle[]
+  teamStages        TeamStage[]
+  @@unique([eventId, displayCode])
+  @@index([eventId, stage, status, isBackup])
+  @@map("locations")
+}
+
+model Puzzle {
+  puzzleId        String    @id @db.VarChar(80)
+  eventId         String    @default("default")
+  stage           Int
+  locationId      String    @db.VarChar(80)
+  promptText      String    @db.Text
+  acceptedAnswers String[]  @default([])
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  location        Location  @relation(fields: [locationId], references: [locationId], onDelete: Restrict)
+  teamStages      TeamStage[]
+  @@index([eventId, stage, locationId])
+  @@map("puzzles")
+}
+
+model TeamStage {
+  eventId                String    @default("default")
+  teamCode               String    @db.VarChar(24)
+  stage                  Int
+  puzzleId               String?   @db.VarChar(80)
+  locationId             String?   @db.VarChar(80)
+  startedAt              DateTime? @db.Timestamptz(3)
+  startMode              StartMode?
+  puzzleSolvedAt         DateTime? @db.Timestamptz(3)
+  codeEnteredAt          DateTime? @db.Timestamptz(3)
+  elapsedSec             Int?
+  points                 Decimal   @default(0) @db.Decimal(8, 2)
+  fastClaimFlag          Boolean   @default(false)
+  reroutedFromLocationId String?   @db.VarChar(80)
+  version                Int       @default(1)
+  updatedAt              DateTime  @updatedAt @db.Timestamptz(3)
+  event                  Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  team                   Team      @relation(fields: [teamCode], references: [teamCode], onDelete: Cascade)
+  puzzle                 Puzzle?   @relation(fields: [puzzleId], references: [puzzleId], onDelete: Restrict)
+  location               Location? @relation(fields: [locationId], references: [locationId], onDelete: Restrict)
+  @@id([teamCode, stage])
+  @@index([eventId, stage, locationId, codeEnteredAt])
+  @@map("team_stages")
+}
+
+model Admin {
+  id           String         @id @default(cuid())
+  eventId      String         @default("default")
+  username     String         @db.VarChar(120)
+  passwordHash String         @db.VarChar(255)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  event        Event          @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  sessions     AdminSession[]
+  @@unique([eventId, username])
+  @@map("admins")
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  eventId   String   @default("default")
+  adminId   String?
+  tokenHash String    @unique @db.VarChar(128)
+  role      String    @default("ADMIN") @db.VarChar(24)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  admin     Admin?    @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  @@index([eventId, role, expiresAt])
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+model IdempotencyRecord {
+  id         String   @id @default(cuid())
+  actorKey   String   @db.VarChar(128)
+  key        String   @db.VarChar(128)
+  bodyHash   String   @db.VarChar(128)
+  response   Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+  @@unique([actorKey, key])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
+
+model OutboxEvent {
+  id              String    @id @default(cuid())
+  eventId         String    @default("default")
+  type            String    @db.VarChar(80)
+  aggregateType   String    @db.VarChar(40)
+  aggregateId     String    @db.VarChar(128)
+  aggregateVersion Int
+  audience        String    @db.VarChar(24)
+  targetTeamCode  String?   @db.VarChar(24)
+  payload         Json
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  availableAt     DateTime  @default(now()) @db.Timestamptz(3)
+  publishedAt     DateTime? @db.Timestamptz(3)
+  attempts        Int       @default(0)
+  lastError       String?   @db.Text
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  @@index([publishedAt, availableAt, createdAt])
+  @@index([eventId, createdAt])
+  @@map("outbox_events")
+}

@@ -1,0 +1,21 @@
+{
+  "name": "trail-hunt",
+  "version": "2.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "tsx watch apps/api/src/server.ts",
+    "build": "pnpm --filter @trailhunt/web build && pnpm --filter @trailhunt/api build",
+    "start": "node apps/api/dist/server.js",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @trailhunt/api db:generate",
+    "db:migrate": "pnpm --filter @trailhunt/api db:migrate",
+    "db:push": "pnpm --filter @trailhunt/api db:push"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "tsx": "4.20.5",
+    "vitest": "3.2.4"
+  }
+}

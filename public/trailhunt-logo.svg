@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Trail Hunt leaf and trail mark</title>
+  <rect width="128" height="128" rx="30" fill="#173F35"/>
+  <path d="M97 27C68 27 41 37 30 58c-8 15-2 34 12 41 14 7 31 1 39-13 8-14 7-36 16-59Z" fill="#A8B99A"/>
+  <path d="M30 101c10-22 26-39 50-54" fill="none" stroke="#F5F1E6" stroke-linecap="round" stroke-width="7"/>
+  <path d="M54 72c-1-10-9-16-20-19M68 57c11 1 18 7 21 16" fill="none" stroke="#173F35" stroke-linecap="round" stroke-width="5"/>
+</svg>
