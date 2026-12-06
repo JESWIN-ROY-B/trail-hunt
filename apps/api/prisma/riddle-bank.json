@@ -1,0 +1,122 @@
+[
+  {
+    "group": 1,
+    "version": "A",
+    "answer": "SECRET",
+    "prompt": "If you have me and share me,\nYou no longer have me.\nWhat am I?",
+    "puzzleId": "riddle-g1-a",
+    "stage": 1
+  },
+  {
+    "group": 1,
+    "version": "B",
+    "answer": "SECRET",
+    "prompt": "I become weaker when revealed.\nOnce everyone knows me, I am no longer what I was.\nWhat am I?",
+    "puzzleId": "riddle-g1-b",
+    "stage": 2
+  },
+  {
+    "group": 1,
+    "version": "C",
+    "answer": "SECRET",
+    "prompt": "People try to keep me hidden.\nBut once I am told to someone,\nI may no longer remain private.\nWhat am I?",
+    "puzzleId": "riddle-g1-c",
+    "stage": 3
+  },
+  {
+    "group": 2,
+    "version": "A",
+    "answer": "SHADOW",
+    "prompt": "I follow you during the day,\nBut disappear when darkness takes over.\nI copy every move you make.\nWhat am I?",
+    "puzzleId": "riddle-g2-a",
+    "stage": 1
+  },
+  {
+    "group": 2,
+    "version": "B",
+    "answer": "SHADOW",
+    "prompt": "I have no body, yet I follow your body.\nI have no voice, yet I appear wherever light falls.\nWhat am I?",
+    "puzzleId": "riddle-g2-b",
+    "stage": 2
+  },
+  {
+    "group": 2,
+    "version": "C",
+    "answer": "SHADOW",
+    "prompt": "You cannot catch me,\nYou cannot touch me,\nBut wherever you walk in sunlight, I walk too.\nWho am I?",
+    "puzzleId": "riddle-g2-c",
+    "stage": 3
+  },
+  {
+    "group": 3,
+    "version": "A",
+    "answer": "194",
+    "prompt": "I am a three-digit number.\nMy middle digit is five greater than my last digit.\nMy first digit is eight less than my middle digit.\nWho am I?",
+    "puzzleId": "riddle-g3-a",
+    "stage": 1
+  },
+  {
+    "group": 3,
+    "version": "B",
+    "answer": "194",
+    "prompt": "Find a number with three digits.\nAdd 5 to its last digit to get its middle digit.\nSubtract 8 from its middle digit to get its first digit.\nWhat number is it?",
+    "puzzleId": "riddle-g3-b",
+    "stage": 2
+  },
+  {
+    "group": 3,
+    "version": "C",
+    "answer": "194",
+    "prompt": "I have three digits.\nThe middle one is 5 more than the rightmost one.\nThe leftmost one is 8 less than the middle one.\nCan you identify me?",
+    "puzzleId": "riddle-g3-c",
+    "stage": 3
+  },
+  {
+    "group": 4,
+    "version": "A",
+    "answer": "CLOCK",
+    "prompt": "I have hands but cannot clap.\nI have a face but cannot smile.\nI move all day but never leave my place.\nWhat am I?",
+    "puzzleId": "riddle-g4-a",
+    "stage": 1
+  },
+  {
+    "group": 4,
+    "version": "B",
+    "answer": "CLOCK",
+    "prompt": "I have two hands, yet I cannot hold anything.\nI have a face, yet I cannot speak.\nI tell you something without saying a word.\nWho am I?",
+    "puzzleId": "riddle-g4-b",
+    "stage": 2
+  },
+  {
+    "group": 4,
+    "version": "C",
+    "answer": "CLOCK",
+    "prompt": "People look at me to know when to begin and when to stop.\nMy hands keep moving, but my body stays still.\nI have a face, but no eyes.\nWhat am I?",
+    "puzzleId": "riddle-g4-c",
+    "stage": 3
+  },
+  {
+    "group": 5,
+    "version": "A",
+    "answer": "LIGHT",
+    "prompt": "I can travel around the world without moving.\nI can fill a room but take up no space.\nWhat am I?",
+    "puzzleId": "riddle-g5-a",
+    "stage": 1
+  },
+  {
+    "group": 5,
+    "version": "B",
+    "answer": "LIGHT",
+    "prompt": "I enter through windows but have no feet.\nI brighten dark places without making a sound.\nYou can see me, but you cannot hold me.\nWhat am I?",
+    "puzzleId": "riddle-g5-b",
+    "stage": 2
+  },
+  {
+    "group": 5,
+    "version": "C",
+    "answer": "LIGHT",
+    "prompt": "I disappear when darkness takes over.\nI help your eyes see what is around you.\nI can reach distant places incredibly fast.\nWhat am I?",
+    "puzzleId": "riddle-g5-c",
+    "stage": 3
+  }
+]

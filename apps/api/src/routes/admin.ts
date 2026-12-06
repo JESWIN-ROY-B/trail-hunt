@@ -54,9 +54,9 @@ adminRouter.post("/demo-reset", asyncRoute(async (request, response) => {
 adminRouter.get("/dashboard", asyncRoute(async (request, response) => {
   const principal = await requireAdmin(request); const event = await prisma.event.findUnique({ where: { id: principal.eventId } });
   if (!event) throw new HttpError(503, "The event is not initialized.");
-  const [teamsRaw, locations, puzzles, config] = await Promise.all([prisma.team.findMany({ where: { eventId: principal.eventId }, include: { stages: true }, orderBy: { teamCode: "asc" } }), prisma.location.findMany({ where: { eventId: principal.eventId }, orderBy: [{ stage: "asc" }, { name: "asc" }] }), prisma.puzzle.findMany({ where: { eventId: principal.eventId }, orderBy: [{ stage: "asc" }, { puzzleId: "asc" }] }), prisma.eventConfig.findUnique({ where: { eventId: principal.eventId } })]);
+  const [teamsRaw, locations, puzzles, config] = await Promise.all([prisma.team.findMany({ where: { eventId: principal.eventId }, include: { stages: true }, orderBy: { teamCode: "asc" } }), prisma.location.findMany({ where: { eventId: principal.eventId }, orderBy: [{ stage: "asc" }, { name: "asc" }] }), prisma.puzzle.findMany({ where: { eventId: principal.eventId }, include: { teamStages: { select: { teamCode: true, stage: true } } }, orderBy: [{ stage: "asc" }, { puzzleId: "asc" }] }), prisma.eventConfig.findUnique({ where: { eventId: principal.eventId } })]);
   const ranked = rankTeams(teamsRaw.map((team) => ({ ...teamDto(team), totalScore: Number(team.totalScore), totalElapsedSec: team.totalElapsedSec })));
-  return response.json({ event: eventDto(event), config: { registrationOpen: config?.registrationOpen ?? false, singleDeviceLock: config?.singleDeviceLock ?? true, minimumTransitSec: config?.minimumTransitSec ?? 20 }, teams: ranked, locations: locations.map(({ locationId, stage, name, directions, sketchUrl, minTransitSeconds, status, isBackup }) => ({ locationId, stage, name, directions, sketchUrl, minTransitSeconds, status, isBackup })), puzzles: puzzles.map(({ puzzleId, stage, locationId, promptText }) => ({ puzzleId, stage, locationId, promptText })) });
+  return response.json({ event: eventDto(event), config: { registrationOpen: config?.registrationOpen ?? false, singleDeviceLock: config?.singleDeviceLock ?? true, minimumTransitSec: config?.minimumTransitSec ?? 20 }, teams: ranked, locations: locations.map(({ locationId, stage, name, directions, sketchUrl, minTransitSeconds, status, isBackup }) => ({ locationId, stage, name, directions, sketchUrl, minTransitSeconds, status, isBackup })), puzzles: puzzles.map(({ puzzleId, stage, locationId, promptText, acceptedAnswers, teamStages }) => ({ puzzleId, stage, locationId, promptText, acceptedAnswers, group: puzzleId.match(/g(\d+)/)?.[1] ?? null, version: puzzleId.match(/-([abc])$/i)?.[1]?.toUpperCase() ?? null, assignedTeams: teamStages.map((x) => x.teamCode) })) });
 }));
 
 adminRouter.post("/stage-control", asyncRoute(async (request, response) => {
@@ -137,6 +137,23 @@ adminRouter.post("/teams", asyncRoute(async (request, response) => {
     await enqueue(tx, { type: "admin.dashboard.updated", aggregateType: "event", aggregateId: EVENT, aggregateVersion: event.version, audience: "ADMIN", payload: { teamsCreated: created } });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   return response.json(body.action === "import" ? { ok: true, imported: created.length, teamCodes: created } : { ok: true, teamCode: created[0], teamName: rows[0]?.teamName ?? rows[0]?.name });
+}));
+
+
+adminRouter.post("/assign-riddle", asyncRoute(async (request, response) => {
+  const principal = await requireAdmin(request); const body = z.object({ teamCode: z.string().min(3).max(24), stage: z.number().int().min(1).max(3), puzzleId: z.string().min(1).max(80) }).parse(bodyObject(request.body));
+  const result = await prisma.$transaction(async (tx) => {
+    const team = await tx.team.findFirst({ where: { teamCode: body.teamCode.toUpperCase(), eventId: principal.eventId } });
+    const puzzle = await tx.puzzle.findFirst({ where: { puzzleId: body.puzzleId, eventId: principal.eventId, stage: body.stage } });
+    const location = puzzle ? await tx.location.findFirst({ where: { locationId: puzzle.locationId, eventId: principal.eventId, stage: body.stage } }) : null;
+    if (!team || !puzzle || !location) throw new HttpError(400, "Choose a valid team and riddle for the selected stage.");
+    const prior = await tx.teamStage.findUnique({ where: { teamCode_stage: { teamCode: team.teamCode, stage: body.stage } } });
+    if (prior?.startedAt) throw new HttpError(409, "A riddle cannot be reassigned after the team has started the stage.");
+    await tx.teamStage.upsert({ where: { teamCode_stage: { teamCode: team.teamCode, stage: body.stage } }, create: { eventId: principal.eventId, teamCode: team.teamCode, stage: body.stage, puzzleId: puzzle.puzzleId, locationId: location.locationId }, update: { puzzleId: puzzle.puzzleId, locationId: location.locationId, version: { increment: 1 } } });
+    const event = await tx.event.findUniqueOrThrow({ where: { id: principal.eventId } });
+    await enqueue(tx, { type: "admin.dashboard.updated", aggregateType: "team", aggregateId: team.teamCode, aggregateVersion: event.version, audience: "ADMIN", payload: { teamCode: team.teamCode, stage: body.stage, puzzleId: puzzle.puzzleId } });
+    return { ok: true, teamCode: team.teamCode, stage: body.stage, puzzleId: puzzle.puzzleId };
+  }); return response.json(result);
 }));
 
 adminRouter.post("/setup/locations", asyncRoute(async (request, response) => {

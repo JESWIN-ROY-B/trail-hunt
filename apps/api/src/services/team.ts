@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isAcceptedRiddleAnswer } from "../answers.js";
 import { Prisma, type Team } from "@prisma/client";
 import { BASE_POINTS, PARTIAL_POINTS, type StageNumber } from "@trailhunt/shared";
 import { prisma } from "../db.js";
@@ -99,7 +100,7 @@ export async function startStage(teamCode: string, mode: "MANUAL" | "AUTO" = "MA
 }
 
 export async function submitPuzzle(teamCode: string, answerRaw: unknown) {
-  const answer = typeof answerRaw === "string" ? answerRaw.trim().toLowerCase() : "";
+  const answer = typeof answerRaw === "string" ? answerRaw.trim() : "";
   if (!answer || answer.length > 300) throw new HttpError(400, "Enter a puzzle answer.", "INVALID_ANSWER");
   return prisma.$transaction(async (tx) => {
     const event = await activeEvent(tx); const stage = event.activeStage as StageNumber | null;
@@ -110,9 +111,7 @@ export async function submitPuzzle(teamCode: string, answerRaw: unknown) {
     if (!record.puzzleId) throw new HttpError(409, "Your team has not been allocated a puzzle.", "NOT_ALLOCATED");
     const puzzle = await tx.puzzle.findUnique({ where: { puzzleId: record.puzzleId } });
     if (!puzzle) throw new HttpError(409, "Your assigned puzzle is unavailable.", "PUZZLE_MISSING");
-    const normalize = (value: string) => value.toLocaleLowerCase().trim().replace(/[\p{P}\p{S}]/gu, "").replace(/\s+/g, " ");
-    const normalized = puzzle.acceptedAnswers.map(normalize);
-    const correct = normalized.includes(normalize(answer));
+    const correct = isAcceptedRiddleAnswer(answer, puzzle.acceptedAnswers);
     if (!correct) return { correct: false, points: Number(record.points) };
     const now = new Date(); const partial = 5;
     const delta = partial - Number(record.points);
