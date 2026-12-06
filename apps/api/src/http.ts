@@ -9,6 +9,11 @@ export function asyncRoute(handler: (request: Request, response: Response, next:
 export function errorHandler(error: unknown, _request: Request, response: Response, _next: NextFunction) {
   if (error instanceof HttpError) return response.status(error.status).json({ error: error.message, code: error.code });
   if (error && typeof error === "object" && "code" in error && error.code === "P2002") return response.status(409).json({ error: "A record with that identifier already exists.", code: "CONFLICT" });
+  if (error && typeof error === "object" && "code" in error && error.code === "P2028") {
+    console.error("Prisma transaction unavailable", error);
+    response.setHeader("Retry-After", "2");
+    return response.status(503).json({ error: "The hunt database is temporarily busy. Refresh your team view and try again in a moment.", code: "DATABASE_BUSY" });
+  }
   console.error("Unhandled API error", error);
   return response.status(500).json({ error: "The server could not complete this request.", code: "INTERNAL_ERROR" });
 }
