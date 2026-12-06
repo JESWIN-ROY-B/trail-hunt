@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Trail Hunt"},{"path":"/register","title":"Register a Team"},{"path":"/play","title":"Participant Console"},{"path":"/admin/login","title":"Organizer Login"},{"path":"/admin","title":"Organizer Console"},{"path":"/privacy","title":"Privacy Policy"},{"path":"/terms","title":"Terms and Conditions"}]}
