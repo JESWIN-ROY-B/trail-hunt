@@ -5,7 +5,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "tsx watch apps/api/src/server.ts",
-    "build": "pnpm --filter @trailhunt/web build && pnpm --filter @trailhunt/api build",
+    "build": "pnpm --filter @trailhunt/shared build && pnpm --filter @trailhunt/web build && pnpm --filter @trailhunt/api build",
     "start": "node apps/api/dist/server.js",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
