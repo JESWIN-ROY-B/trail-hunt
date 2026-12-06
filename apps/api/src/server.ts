@@ -5,11 +5,13 @@ import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { Server } from "socket.io";
+import { cookieFromRequest, TEAM_COOKIE } from "./auth.js";
 import { prisma, ensureEvent } from "./db.js";
 import { errorHandler } from "./http.js";
 import { teamRouter } from "./routes/team.js";
 import { adminRouter } from "./routes/admin.js";
 import { installSocketHandlers } from "./realtime/socket.js";
+import { submissionLimitKey } from "./submission-limit.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -18,12 +20,21 @@ app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false 
 app.use(express.json({ limit: "300kb" }));
 app.get("/healthz", (_request, response) => response.status(200).json({ ok: true, service: "trail-hunt-api", databaseConfigured: Boolean(process.env.DATABASE_URL) }));
 const loginLimiter = rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Try again shortly." } });
-const submissionLimiter = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many submissions. Try again shortly." } });
+const createSubmissionLimiter = () => rateLimit({
+  windowMs: 60_000,
+  limit: 12,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (request) => submissionLimitKey(cookieFromRequest(request, TEAM_COOKIE), request.ip),
+  message: { error: "Too many submissions for this team. Try again shortly." },
+});
+const puzzleSubmissionLimiter = createSubmissionLimiter();
+const locationCodeSubmissionLimiter = createSubmissionLimiter();
 app.use("/api/team/login", loginLimiter);
 app.use("/api/team/join", loginLimiter);
 app.use("/api/admin/login", loginLimiter);
-app.use("/api/team/submit-puzzle", submissionLimiter);
-app.use("/api/team/submit-code", submissionLimiter);
+app.use("/api/team/submit-puzzle", puzzleSubmissionLimiter);
+app.use("/api/team/submit-code", locationCodeSubmissionLimiter);
 app.use("/api/team", teamRouter);
 app.use("/api/admin", adminRouter);
 
