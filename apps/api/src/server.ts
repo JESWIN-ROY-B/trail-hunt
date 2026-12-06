@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { resolve } from "node:path";
 import express from "express";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { Server } from "socket.io";
 import { cookieFromRequest, TEAM_COOKIE } from "./auth.js";
 import { prisma, ensureEvent } from "./db.js";
@@ -25,7 +25,7 @@ const createSubmissionLimiter = () => rateLimit({
   limit: 12,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  keyGenerator: (request) => submissionLimitKey(cookieFromRequest(request, TEAM_COOKIE), request.ip),
+  keyGenerator: (request) => submissionLimitKey(cookieFromRequest(request, TEAM_COOKIE), ipKeyGenerator(request.ip || "127.0.0.1")),
   message: { error: "Too many submissions for this team. Try again shortly." },
 });
 const puzzleSubmissionLimiter = createSubmissionLimiter();
