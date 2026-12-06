@@ -4,6 +4,7 @@ import type { Server } from "socket.io";
 import { prisma } from "../db.js";
 
 let ioRef: Server | undefined;
+let dispatchInFlight: Promise<void> | undefined;
 export function setRealtimeServer(io: Server) { ioRef = io; }
 export interface OutboxInput {
   type: RealtimeEventType | string;
@@ -30,8 +31,13 @@ async function claimBatch(): Promise<OutboxEvent[]> {
   }
   return claimed;
 }
-export async function dispatchOutboxOnce() {
-  if (!ioRef) return;
+export function dispatchOutboxOnce(): Promise<void> {
+  if (!ioRef) return Promise.resolve();
+  if (dispatchInFlight) return dispatchInFlight;
+  dispatchInFlight = dispatchOutboxBatch().finally(() => { dispatchInFlight = undefined; });
+  return dispatchInFlight;
+}
+async function dispatchOutboxBatch() {
   const rows = await claimBatch();
   for (const row of rows) {
     try {

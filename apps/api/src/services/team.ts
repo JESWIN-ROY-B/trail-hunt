@@ -10,6 +10,11 @@ import { enqueue } from "../realtime/outbox.js";
 export const DEVICE_LOCK_MESSAGE = "This Team Code is already active on another device. Contact an organizer if your phone died.";
 export const hashSecret = (secret: string) => createHash("sha256").update(secret).digest("hex");
 const eventId = "default";
+const submissionTransactionOptions = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  maxWait: 10_000,
+  timeout: 15_000,
+} as const;
 
 async function teamInTx(tx: Prisma.TransactionClient, teamCode: string) {
   const team = await tx.team.findUnique({ where: { teamCode }, include: { stages: true } });
@@ -119,7 +124,7 @@ export async function submitPuzzle(teamCode: string, answerRaw: unknown) {
     await tx.team.update({ where: { teamCode }, data: { totalScore: { increment: delta }, version: { increment: 1 } } });
     const view = await projectAndEnqueueTeam(tx, teamCode, "TEAM");
     return { correct: true, points: partial, view };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, submissionTransactionOptions);
 }
 
 export async function submitLocationCode(teamCode: string, codeRaw: unknown) {
@@ -145,5 +150,5 @@ export async function submitLocationCode(teamCode: string, codeRaw: unknown) {
     await tx.team.update({ where: { teamCode }, data: { totalScore: { increment: delta }, totalElapsedSec: { increment: elapsedSec }, version: { increment: 1 } } });
     const view = await projectAndEnqueueTeam(tx, teamCode, "TEAM");
     return { correct: true, points, fastClaimFlag, view };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, submissionTransactionOptions);
 }
